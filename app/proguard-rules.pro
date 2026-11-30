@@ -15,14 +15,8 @@
     public static int d(...);
 }
 
-# Keep Apache FtpServer command implementations & interfaces used via reflection/SPI
--keep class org.apache.ftpserver.command.impl.** { <init>(); }
--keep class org.apache.ftpserver.ftplet.** { *; }
--keep class * implements org.apache.ftpserver.ftplet.Ftplet { *; }
--keep class * implements org.apache.ftpserver.ftplet.FtpFile { *; }
--keep class * implements org.apache.ftpserver.ftplet.UserManager { *; }
--keep class * implements org.apache.ftpserver.ftplet.FileSystemFactory { *; }
--keep class * implements org.apache.ftpserver.ftplet.FileSystemView { *; }
--keep class org.apache.mina.core.** { *; }
--keep class org.apache.mina.transport.socket.nio.** { *; }
--keep class org.slf4j.impl.** { *; }
+# Only keep classes instantiated via reflection in Apache MINA NIO pool
+-keep class org.apache.mina.transport.socket.nio.NioProcessor {
+    public <init>(java.util.concurrent.ExecutorService);
+    public <init>(java.util.concurrent.Executor);
+}

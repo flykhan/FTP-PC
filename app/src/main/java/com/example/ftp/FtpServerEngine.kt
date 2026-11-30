@@ -142,8 +142,8 @@ class FtpServerEngine(
 
                 val dataConfigFactory = DataConnectionConfigurationFactory().apply {
                     isActiveEnabled = true
-                    isActiveIpCheck = false
-                    isPassiveIpCheck = false
+                    isActiveIpCheck = true
+                    isPassiveIpCheck = true
                     idleTime = 300
                 }
 

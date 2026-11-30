@@ -16,6 +16,8 @@
     <string name="allow">Allow</string>
     <string name="not_now">Not Now</string>
     <string name="developer_attribution">Developer: Vilson Sonkar</string>
+    <string name="splash_developer_name">Vilson Sonkar</string>
+    <string name="splash_app_version">Version %1$s</string>
 
     <!-- Notification -->
     <string name="notif_channel_name">FTP Server Status</string>

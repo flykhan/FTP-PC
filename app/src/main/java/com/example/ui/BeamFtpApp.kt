@@ -9,6 +9,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -22,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,9 +35,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -43,7 +49,9 @@ import com.example.R
 import com.example.ftp.ServerRunState
 import com.example.storage.StoragePermissionHelper
 import com.example.ui.screens.ServerDashboardScreen
+import com.example.ui.screens.SplashScreen
 import com.example.ui.theme.BeamFtpTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -55,12 +63,32 @@ fun BeamFtpApp(
     val endpoints by viewModel.endpoints.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
+    val view = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var showSplash by rememberSaveable { mutableStateOf(true) }
     var pendingPickerSlot by rememberSaveable { mutableIntStateOf(1) }
     var showStoragePermissionDialog by remember { mutableStateOf(false) }
     var hasPromptedStorageOnStart by rememberSaveable { mutableStateOf(false) }
+
+    val isDarkTheme = isSystemInDarkTheme()
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (context as? Activity)?.window ?: return@SideEffect
+            val insetsController = WindowCompat.getInsetsController(window, view)
+            val useLightIcons = showSplash || isDarkTheme
+            insetsController.isAppearanceLightStatusBars = !useLightIcons
+            insetsController.isAppearanceLightNavigationBars = !useLightIcons
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (showSplash) {
+            delay(1400L)
+            showSplash = false
+        }
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -92,8 +120,8 @@ fun BeamFtpApp(
         }
     }
 
-    LaunchedEffect(Unit) {
-        if (!StoragePermissionHelper.hasFullStoragePermission(context) && !hasPromptedStorageOnStart) {
+    LaunchedEffect(showSplash) {
+        if (!showSplash && !StoragePermissionHelper.hasFullStoragePermission(context) && !hasPromptedStorageOnStart) {
             hasPromptedStorageOnStart = true
             showStoragePermissionDialog = true
         }
@@ -151,26 +179,36 @@ fun BeamFtpApp(
     }
 
     BeamFtpTheme {
-        Scaffold(
-            contentWindowInsets = WindowInsets.safeDrawing,
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
-        ) { innerPadding ->
-            ServerDashboardScreen(
-                settings = settings,
-                slotTelemetries = slotTelemetries,
-                endpoints = endpoints,
-                onSelectFtpSlot = viewModel::selectFtpSlot,
-                onToggleServer = startServerWithNotificationCheck,
-                onCopyUrl = onCopyUrl,
-                onToggleRunInBackground = viewModel::setRunInBackground,
-                onChooseStorage = { slot ->
-                    pendingPickerSlot = slot
-                    storagePickerLauncher.launch(viewModel.createSlotStoragePickerIntent(slot))
-                },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            )
+        Crossfade(
+            targetState = showSplash,
+            animationSpec = tween(durationMillis = 240),
+            label = "splashToHomeCrossfade"
+        ) { isSplashVisible ->
+            if (isSplashVisible) {
+                SplashScreen()
+            } else {
+                Scaffold(
+                    contentWindowInsets = WindowInsets.safeDrawing,
+                    snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+                ) { innerPadding ->
+                    ServerDashboardScreen(
+                        settings = settings,
+                        slotTelemetries = slotTelemetries,
+                        endpoints = endpoints,
+                        onSelectFtpSlot = viewModel::selectFtpSlot,
+                        onToggleServer = startServerWithNotificationCheck,
+                        onCopyUrl = onCopyUrl,
+                        onToggleRunInBackground = viewModel::setRunInBackground,
+                        onChooseStorage = { slot ->
+                            pendingPickerSlot = slot
+                            storagePickerLauncher.launch(viewModel.createSlotStoragePickerIntent(slot))
+                        },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    )
+                }
+            }
         }
 
         if (showStoragePermissionDialog) {

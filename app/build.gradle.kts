@@ -108,6 +108,12 @@ android {
         "META-INF/*.version",
         "META-INF/*.kotlin_module",
         "META-INF/com.android.tools/**",
+        "META-INF/maven/**",
+        "META-INF/proguard/**",
+        "META-INF/spring.handlers",
+        "META-INF/spring.schemas",
+        "kotlin/**/*.kotlin_builtins",
+        "kotlin-tooling-metadata.json",
         "org/apache/ftpserver/config/**",
         "org/apache/ftpserver/message/FtpStatus_*.properties"
       )
@@ -143,7 +149,7 @@ dependencies {
   implementation(libs.androidx.compose.ui.graphics)
   // implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
-  implementation(libs.androidx.datastore.preferences)
+  // implementation(libs.androidx.datastore.preferences)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -165,7 +171,7 @@ dependencies {
   // implementation(libs.firebase.appcheck.recaptcha)
   // implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
-  implementation(libs.kotlinx.coroutines.core)
+  // implementation(libs.kotlinx.coroutines.core)
   implementation(libs.apache.ftpserver.core)
   // implementation(libs.logging.interceptor)
   // implementation(libs.moshi.kotlin)

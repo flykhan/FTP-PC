@@ -1,78 +1,81 @@
 package com.example.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.net.Uri
 import android.provider.DocumentsContract
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "beamftp_settings")
-
-class SettingsRepository(private val context: Context) {
+class SettingsRepository(context: Context) {
 
     private object Keys {
-        val SELECTED_FTP_SLOT = intPreferencesKey("selected_ftp_slot")
-        val RUN_IN_BACKGROUND = booleanPreferencesKey("run_in_background")
-        val INTERNAL_URI = stringPreferencesKey("internal_storage_uri")
-        val SD_CARD_URI = stringPreferencesKey("external_sd_card_uri")
+        const val PREFS_NAME = "beamftp_settings"
+        const val SELECTED_FTP_SLOT = "selected_ftp_slot"
+        const val RUN_IN_BACKGROUND = "run_in_background"
+        const val INTERNAL_URI = "internal_storage_uri"
+        const val SD_CARD_URI = "external_sd_card_uri"
 
-        fun slotStorageUriKey(slot: Int) = stringPreferencesKey("slot_storage_uri_${slot.coerceIn(1, 4)}")
-        fun slotStorageNameKey(slot: Int) = stringPreferencesKey("slot_storage_name_${slot.coerceIn(1, 4)}")
+        fun slotStorageUriKey(slot: Int) = "slot_storage_uri_${slot.coerceIn(1, 4)}"
+        fun slotStorageNameKey(slot: Int) = "slot_storage_name_${slot.coerceIn(1, 4)}"
     }
 
-    val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
-        val slot = (prefs[Keys.SELECTED_FTP_SLOT] ?: 1).coerceIn(1, 4)
+    private val prefs: SharedPreferences =
+        context.applicationContext.getSharedPreferences(Keys.PREFS_NAME, Context.MODE_PRIVATE)
+
+    private val _settingsFlow = MutableStateFlow(readSettings())
+    val settingsFlow: Flow<AppSettings> = _settingsFlow.asStateFlow()
+
+    @Synchronized
+    private fun readSettings(): AppSettings {
+        val slot = prefs.getInt(Keys.SELECTED_FTP_SLOT, 1).coerceIn(1, 4)
         val slotPort = 2120 + slot
-        val legacyInternalUri = prefs[Keys.INTERNAL_URI]?.takeIf { it.isNotBlank() }
-        val legacySdUri = prefs[Keys.SD_CARD_URI]?.takeIf { it.isNotBlank() }
+        val legacyInternalUri = prefs.getString(Keys.INTERNAL_URI, null)?.takeIf { it.isNotBlank() }
+        val legacySdUri = prefs.getString(Keys.SD_CARD_URI, null)?.takeIf { it.isNotBlank() }
 
         val slotStorages = (1..4).associateWith { index ->
-            val savedUri = prefs[Keys.slotStorageUriKey(index)]?.takeIf { it.isNotBlank() }
+            val savedUri = prefs.getString(Keys.slotStorageUriKey(index), null)?.takeIf { it.isNotBlank() }
                 ?: when (index) {
                     1 -> legacyInternalUri
                     2 -> legacySdUri
                     else -> null
                 }
-            val savedName = prefs[Keys.slotStorageNameKey(index)]?.takeIf { it.isNotBlank() }
+            val savedName = prefs.getString(Keys.slotStorageNameKey(index), null)?.takeIf { it.isNotBlank() }
                 ?: savedUri?.let { runCatching { extractFriendlyFolderName(Uri.parse(it)) }.getOrNull() }
             FtpSlotStorage(uriString = savedUri, displayName = savedName)
         }
 
-        AppSettings(
+        return AppSettings(
             selectedFtpSlot = slot,
             slotStorages = slotStorages,
-            runInBackground = prefs[Keys.RUN_IN_BACKGROUND] ?: true,
+            runInBackground = prefs.getBoolean(Keys.RUN_IN_BACKGROUND, true),
             port = slotPort
         )
     }
 
-    suspend fun setSelectedFtpSlot(slot: Int) {
+    @Synchronized
+    fun setSelectedFtpSlot(slot: Int) {
         val clamped = slot.coerceIn(1, 4)
-        context.dataStore.edit { prefs ->
-            prefs[Keys.SELECTED_FTP_SLOT] = clamped
-        }
+        prefs.edit().putInt(Keys.SELECTED_FTP_SLOT, clamped).apply()
+        _settingsFlow.value = readSettings()
     }
 
-    suspend fun setRunInBackground(value: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.RUN_IN_BACKGROUND] = value
-        }
+    @Synchronized
+    fun setRunInBackground(value: Boolean) {
+        prefs.edit().putBoolean(Keys.RUN_IN_BACKGROUND, value).apply()
+        _settingsFlow.value = readSettings()
     }
 
-    suspend fun setSlotStorageUri(slot: Int, uri: Uri): String {
+    @Synchronized
+    fun setSlotStorageUri(slot: Int, uri: Uri): String {
         val clamped = slot.coerceIn(1, 4)
         val label = extractFriendlyFolderName(uri)
-        context.dataStore.edit { prefs ->
-            prefs[Keys.slotStorageUriKey(clamped)] = uri.toString()
-            prefs[Keys.slotStorageNameKey(clamped)] = label
-        }
+        prefs.edit()
+            .putString(Keys.slotStorageUriKey(clamped), uri.toString())
+            .putString(Keys.slotStorageNameKey(clamped), label)
+            .apply()
+        _settingsFlow.value = readSettings()
         return label
     }
 

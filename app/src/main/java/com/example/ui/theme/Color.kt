@@ -66,3 +66,12 @@ val OnErrorContainerDark = Color(0xFFFECACA)
 val StatusLive = Color(0xFF10B981)
 val StatusHotspot = Color(0xFFF59E0B)
 val StatusWifi = Color(0xFF0EA5E9)
+
+// Custom Splash Palette (matching ic_launcher_background #091A2C)
+val SplashBgTop = Color(0xFF091A2C)
+val SplashBgMid = Color(0xFF0E253D)
+val SplashBgBottom = Color(0xFF06111D)
+val SplashAccentCyan = Color(0xFF38D3E8)
+val SplashTitleWhite = Color(0xFFF8FAFC)
+val SplashVersionMuted = Color(0xFF94A3B8)
+
