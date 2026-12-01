@@ -112,17 +112,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES=$(cat <<EOF
-中文汉化版 FTP PC ${APP_VERSION_NAME}（versionCode ${APP_VERSION_CODE}）。
-
-- 界面文案已全部汉化
-- 三个 APK：arm64-v8a（多数手机）、armeabi-v7a（老设备）、universal（通用）
-- 已用固定密钥签名，可直接覆盖安装后续中文版
-- 原版开发者：Vilson Sonkar
-
-上游：https://github.com/Vilson1999/FTP-PC
-EOF
-)
+          notes_lines=(
+            "中文汉化版 FTP PC ${APP_VERSION_NAME}（versionCode ${APP_VERSION_CODE}）。"
+            ""
+            "- 界面文案已全部汉化"
+            "- 三个 APK：arm64-v8a（多数手机）、armeabi-v7a（老设备）、universal（通用）"
+            "- 已用固定密钥签名，可直接覆盖安装后续中文版"
+            "- 原版开发者：Vilson Sonkar"
+            ""
+            "上游：https://github.com/Vilson1999/FTP-PC"
+          )
+          NOTES=$(printf '%s\n' "${notes_lines[@]}")
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" dist-apks/*.apk --clobber
           else
