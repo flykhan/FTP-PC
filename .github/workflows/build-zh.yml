@@ -1,0 +1,134 @@
+name: 构建并发布中文版
+
+on:
+  push:
+    branches:
+      - zh-cn
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-zh
+  cancel-in-progress: true
+
+jobs:
+  build-zh:
+    name: 构建、签名并发布中文版 APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v5
+
+      - name: 设置 JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: 配置 Android SDK 并接受许可
+        shell: bash
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses || true
+          set -o pipefail
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+
+      - name: 设置 Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+
+      - name: 从 secrets 还原签名密钥
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$SECRET_STORE_PASSWORD" ] || [ -z "$SECRET_KEY_PASSWORD" ]; then
+            echo "缺少签名 secrets：KEYSTORE_BASE64 / STORE_PASSWORD / KEY_PASSWORD"
+            exit 1
+          fi
+          KEYSTORE_FILE="${{ github.workspace }}/release-signing.jks"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+          echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$SECRET_KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: 计算版本号
+        shell: bash
+        run: |
+          CODE=$((20000 + ${{ github.run_number }}))
+          VER="1.0.${{ github.run_number }}"
+          TAG="v${VER}-zh"
+          echo "APP_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "APP_VERSION_NAME=$VER" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "版本 $TAG（versionName=$VER，versionCode=$CODE）"
+
+      - name: 运行单元测试
+        run: gradle :app:testDebugUnitTest --no-daemon
+
+      - name: 构建 release APK
+        run: gradle :app:assembleRelease --no-daemon
+
+      - name: 校验 APK
+        shell: bash
+        run: |
+          APK_DIR="app/build/outputs/apk/release"
+          ls -lh "$APK_DIR"
+          ARMV7_APK=$(find "$APK_DIR" -maxdepth 1 -name "*armeabi-v7a*release*.apk" | head -n 1)
+          ARMV8_APK=$(find "$APK_DIR" -maxdepth 1 -name "*arm64-v8a*release*.apk" | head -n 1)
+          UNIVERSAL_APK=$(find "$APK_DIR" -maxdepth 1 -name "*universal*release*.apk" | head -n 1)
+          if [ -z "$ARMV7_APK" ] || [ -z "$ARMV8_APK" ] || [ -z "$UNIVERSAL_APK" ]; then
+            echo "没有生成全部三个 APK（armeabi-v7a / arm64-v8a / universal）"
+            exit 1
+          fi
+          mkdir -p dist-apks
+          cp "$ARMV7_APK" dist-apks/FTP-PC-${APP_VERSION_NAME}-zh-armv7.apk
+          cp "$ARMV8_APK" dist-apks/FTP-PC-${APP_VERSION_NAME}-zh-arm64-v8a.apk
+          cp "$UNIVERSAL_APK" dist-apks/FTP-PC-${APP_VERSION_NAME}-zh-universal.apk
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: ftp-pc-zh-apks
+          path: dist-apks/*.apk
+          if-no-files-found: error
+
+      - name: 发布 GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES=$(cat <<EOF
+中文汉化版 FTP PC ${APP_VERSION_NAME}（versionCode ${APP_VERSION_CODE}）。
+
+- 界面文案已全部汉化
+- 三个 APK：arm64-v8a（多数手机）、armeabi-v7a（老设备）、universal（通用）
+- 已用固定密钥签名，可直接覆盖安装后续中文版
+- 原版开发者：Vilson Sonkar
+
+上游：https://github.com/Vilson1999/FTP-PC
+EOF
+)
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" dist-apks/*.apk --clobber
+          else
+            gh release create "$RELEASE_TAG" dist-apks/*.apk \
+              --target "${{ github.sha }}" \
+              --title "FTP PC ${APP_VERSION_NAME} 中文版" \
+              --notes "$NOTES" \
+              --latest
+          fi

@@ -194,7 +194,7 @@ class FtpServerEngine(
                 updateTelemetryForKey(runtimeKey) {
                     it.copy(
                         runState = ServerRunState.ERROR,
-                        errorMessage = e.message ?: "Failed to start FTP server on port $port"
+                        errorMessage = e.message ?: "无法在端口 $port 启动 FTP 服务器"
                     )
                 }
             }

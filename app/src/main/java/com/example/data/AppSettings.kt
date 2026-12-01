@@ -34,10 +34,10 @@ data class AppSettings(
         val customName = storageForSlot(clamped).displayName
         if (!customName.isNullOrBlank()) return customName
         return when (clamped) {
-            1 -> "Internal Storage (Default)"
-            2 -> "SD Card (Default)"
-            3 -> "Download Folder (Default)"
-            else -> "App Storage (Default)"
+            1 -> "内部存储（默认）"
+            2 -> "SD 卡（默认）"
+            3 -> "下载文件夹（默认）"
+            else -> "应用存储（默认）"
         }
     }
 }

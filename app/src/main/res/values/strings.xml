@@ -1,26 +1,26 @@
 <resources>
     <string name="app_name">FTP PC</string>
 
-    <!-- Server Dashboard -->
+    <!-- 服务器主面板 -->
     <string name="home_app_title">FTP PC</string>
-    <string name="status_online">Online</string>
-    <string name="status_online_count">Online (%1$d)</string>
-    <string name="status_offline">Offline</string>
-    <string name="active_ftp_slots_summary">Active: %1$s</string>
-    <string name="url_copied">FTP URL copied to clipboard</string>
-    <string name="select_storage_title">SELECT STORAGE</string>
-    <string name="choose_storage_button">CHOOSE STORAGE</string>
-    <string name="storage_location_updated">FTP %1$d storage set to %2$s</string>
-    <string name="storage_permission_dialog_title">Allow Storage Access</string>
-    <string name="storage_permission_dialog_body">Grant read and write storage permission so your PC can copy, move, and delete files on Internal Storage and SD Card.</string>
-    <string name="allow">Allow</string>
-    <string name="not_now">Not Now</string>
-    <string name="developer_attribution">Developer: Vilson Sonkar</string>
+    <string name="status_online">在线</string>
+    <string name="status_online_count">在线（%1$d）</string>
+    <string name="status_offline">离线</string>
+    <string name="active_ftp_slots_summary">运行中：%1$s</string>
+    <string name="url_copied">已复制 FTP 地址</string>
+    <string name="select_storage_title">选择存储</string>
+    <string name="choose_storage_button">选择存储位置</string>
+    <string name="storage_location_updated">FTP %1$d 的存储已设为 %2$s</string>
+    <string name="storage_permission_dialog_title">允许访问存储</string>
+    <string name="storage_permission_dialog_body">授予读写存储权限，电脑才能在内置存储和 SD 卡上复制、移动和删除文件。</string>
+    <string name="allow">允许</string>
+    <string name="not_now">以后再说</string>
+    <string name="developer_attribution">开发者：Vilson Sonkar</string>
     <string name="splash_developer_name">Vilson Sonkar</string>
-    <string name="splash_app_version">Version %1$s</string>
+    <string name="splash_app_version">版本 %1$s</string>
 
-    <!-- Notification -->
-    <string name="notif_channel_name">FTP Server Status</string>
-    <string name="notif_channel_desc">Shows active FTP URL and transfer status while running</string>
-    <string name="notif_action_stop">Stop Server</string>
+    <!-- 通知 -->
+    <string name="notif_channel_name">FTP 服务器状态</string>
+    <string name="notif_channel_desc">运行期间显示当前 FTP 地址和传输状态</string>
+    <string name="notif_action_stop">停止服务器</string>
 </resources>

@@ -332,7 +332,7 @@ private fun UnifiedFtpControlCard(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (isActive) "STOP" else "START",
+                    text = if (isActive) "停止" else "启动",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -395,16 +395,16 @@ private fun RunBackgroundToggleCard(
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Run App Background",
+                    text = "应用保持在后台运行",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = if (runInBackground) {
-                        "ON • Runs in background only while FTP is active"
+                        "已开启 · 仅在 FTP 运行时驻留后台"
                     } else {
-                        "OFF • Stops when you leave the app"
+                        "已关闭 · 离开应用即停止"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

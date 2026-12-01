@@ -82,11 +82,11 @@ class SettingsRepository(context: Context) {
     private fun extractFriendlyFolderName(treeUri: Uri): String {
         val docId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull().orEmpty()
         val rawName = when {
-            docId.equals("primary:", ignoreCase = true) -> "Internal Storage"
-            docId.endsWith(":") && docId.isNotBlank() -> "SD Card"
+            docId.equals("primary:", ignoreCase = true) -> "内部存储"
+            docId.endsWith(":") && docId.isNotBlank() -> "SD 卡"
             docId.contains(":") -> docId.substringAfterLast(":").substringAfterLast("/")
-            else -> treeUri.lastPathSegment?.substringAfterLast("/") ?: "Selected Folder"
+            else -> treeUri.lastPathSegment?.substringAfterLast("/") ?: "所选文件夹"
         }
-        return rawName.replace("/", "_").replace("|", "_").ifBlank { "Selected Folder" }
+        return rawName.replace("/", "_").replace("|", "_").ifBlank { "所选文件夹" }
     }
 }

@@ -129,8 +129,8 @@ class FtpServerService : Service() {
                 val requestedSlot = intent?.getIntExtra(EXTRA_SLOT, -1) ?: -1
                 if (!ftpEngine.hasAnyActiveSlot()) {
                     promoteToForeground(
-                        title = "FTP PC • Starting...",
-                        urlText = "Initializing FTP server...",
+                        title = "FTP PC · 正在启动…",
+                        urlText = "正在初始化 FTP 服务器…",
                         readOnly = false
                     )
                 }
@@ -188,29 +188,29 @@ class FtpServerService : Service() {
 
         val runningSlots = activeSlots.filter { it.value.runState == ServerRunState.RUNNING }
         val totalConnections = activeSlots.sumOf { it.value.activeConnections }
-        val clientSummary = if (totalConnections == 1) "1 PC connected" else "$totalConnections PCs connected"
+        val clientSummary = if (totalConnections == 1) "已连接 1 台电脑" else "已连接 $totalConnections 台电脑"
         val endpoint = NetworkAddressDetector.detectEndpoints(preferHotspot = settings.preferHotspotIp).firstOrNull()
 
         val title: String
         val body: String
         if (activeSlots.size == 1) {
             val (slotNum, telemetry) = activeSlots.first()
-            title = "FTP PC (FTP $slotNum) • $clientSummary"
+            title = "FTP PC（FTP $slotNum）· $clientSummary"
             body = when (telemetry.runState) {
-                ServerRunState.STARTING -> "Starting FTP $slotNum on port ${telemetry.boundPort}..."
+                ServerRunState.STARTING -> "正在端口 ${telemetry.boundPort} 启动 FTP $slotNum…"
                 ServerRunState.RUNNING -> endpoint?.toFtpUrl(
                     telemetry.boundPort,
                     settings.username,
                     settings.allowAnonymous
-                ) ?: "Listening on port ${telemetry.boundPort}"
-                else -> "Port ${telemetry.boundPort}"
+                ) ?: "正在监听端口 ${telemetry.boundPort}"
+                else -> "端口 ${telemetry.boundPort}"
             }
         } else {
             val slotLabels = activeSlots.joinToString(", ") { (slotNum, t) ->
                 "$slotNum:${t.boundPort}"
             }
             val hostPart = endpoint?.ipAddress ?: "0.0.0.0"
-            title = "FTP PC (${runningSlots.size.coerceAtLeast(1)} active) • $clientSummary"
+            title = "FTP PC（${runningSlots.size.coerceAtLeast(1)} 个运行中）· $clientSummary"
             body = "FTP $slotLabels • $hostPart"
         }
 
@@ -340,7 +340,7 @@ class FtpServerService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val modeTag = if (readOnly) "Read-Only" else "Read/Write"
+        val modeTag = if (readOnly) "只读" else "读写"
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("$title • $modeTag")
