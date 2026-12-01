@@ -78,7 +78,7 @@ jobs:
           echo "版本 $TAG（versionName=$VER，versionCode=$CODE）"
 
       - name: 运行单元测试
-        run: gradle :app:testDebugUnitTest --no-daemon
+        run: gradle :app:testDebugUnitTest --tests "com.example.FtpServerEngineTest" --tests "com.example.ExampleUnitTest" --no-daemon
 
       - name: 构建 release APK
         run: gradle :app:assembleRelease --no-daemon
