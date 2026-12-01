@@ -1,3 +1,4 @@
+# 中文版 fork：保留上游 CI，仅用于对照
 name: Build & Publish GitHub Release APKs
 
 on:
